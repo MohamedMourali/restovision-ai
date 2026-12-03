@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Menu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1 id="name">Menu</h1><p class="sub" id="tbl"></p></div><button id="lang" class="lang" aria-label="Langue">FR / ع</button></header>
+  <main id="v"><p class="empty">Chargement…</p></main>
+</div>
+<div id="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script>
+'use strict';
+const q = new URLSearchParams(location.search), R = q.get('r'), T = q.get('t');
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const dt = m => (m / 1000).toFixed(3).replace('.', ',') + ' DT';
+const val = id => ($('#' + id) || {}).value || '';
+let menu = null, cart = {}, done = null, resaOk = false;
+function toast(t) { const e = $('#toast'); e.textContent = I18N.tr(t); e.className = 's'; clearTimeout(toast.t); toast.t = setTimeout(() => e.className = '', 3500); }
+function resaForm() {
+  return `<div class="card" style="margin-top:12px"><h2>Réserver une table</h2>${resaOk ? '<p>Réservation enregistrée. À bientôt !</p>' : `<div class="form">
+    <input id="r_n" placeholder="Nom du client"><input id="r_p" type="tel" placeholder="Téléphone"><input id="r_s" type="number" min="1" placeholder="Personnes">
+    <input id="r_dt" type="datetime-local"><button id="r_go">Réserver</button></div>`}</div>`;
+}
+function render() {
+  if (done) { $('#v').innerHTML = `<div class="card"><h2>Commande envoyée</h2><p>#${done.id} · ${dt(done.total)}. Elle arrive en cuisine.</p><button class="pri" id="again">Commander autre chose</button></div>`; }
+  else {
+    const total = menu.dishes.reduce((a, d) => a + d.price * (cart[d.id] || 0), 0);
+    const groups = menu.categories.concat([{id: null, name: 'Autres'}]).map(c => ({c, L: menu.dishes.filter(d => d.category_id === c.id)})).filter(g => g.L.length);
+    $('#v').innerHTML = groups.map(g => `<div class="card" style="margin-bottom:12px"><h2>${esc(g.c.name)}</h2>${g.L.map(d => `<div class="row"><div><span data-nt>${esc(d.name)}</span><br><span class="sub">${dt(d.price)}${d.in_stock ? '' : ' · indisponible'}</span></div>
+      <div class="qty"><button data-m="${d.id}" aria-label="Retirer">−</button><b>${cart[d.id] || 0}</b><button data-p="${d.id}" ${d.in_stock ? '' : 'disabled'} aria-label="Ajouter">+</button></div></div>`).join('')}</div>`).join('')
+      + `<div class="card"><p><b>Total : ${dt(total)}</b></p><button class="pri" id="send">Commander</button></div>` + resaForm();
+  }
+  I18N.walk($('#v'));
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'lang') { I18N.setLang(I18N.lang === 'ar' ? 'fr' : 'ar'); return render(); }
+  if (b.id === 'again') { done = null; cart = {}; return render(); }
+  if (b.dataset.p || b.dataset.m) {
+    const k = b.dataset.p || b.dataset.m; cart[k] = Math.max(0, (cart[k] || 0) + (b.dataset.p ? 1 : -1)); return render();
+  }
+  const post = async (url, body) => {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json(); if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : Array.isArray(j.detail) ? j.detail.map(x => x.msg).join(', ') : 'Erreur');
+    return j;
+  };
+  if (b.id === 'send') {
+    const items = Object.keys(cart).filter(k => cart[k] > 0).map(k => ({dish_id: +k, quantity: cart[k]}));
+    if (!items.length) return toast('Ajoutez au moins un plat.');
+    try { done = await post(`/api/public/${R}/tables/${T}/orders`, {table_id: +T, items}); render(); } catch (err) { toast(err.message); }
+  }
+  if (b.id === 'r_go') {
+    try {
+      await post(`/api/public/${R}/reservations`, {customer_name: val('r_n'), phone: val('r_p'), party_size: +val('r_s') || 0, starts_at: val('r_dt')});
+      resaOk = true; render();
+    } catch (err) { toast(err.message); }
+  }
+});
+(async () => {
+  if (!R || !T) { $('#v').innerHTML = '<p class="empty">Lien invalide. Scannez le QR code de votre table.</p>'; I18N.walk($('#v')); return; }
+  try {
+    const r = await fetch(`/api/public/${R}/menu`); if (!r.ok) throw new Error();
+    menu = await r.json(); $('#name').textContent = menu.restaurant.name; $('#tbl').textContent = I18N.tr('Table') + ' ' + T; render();
+  } catch (e) { $('#v').innerHTML = '<p class="empty">Menu indisponible.</p>'; I18N.walk($('#v')); }
+})();
+</script>
+</body>
+</html>

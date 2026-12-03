@@ -1,0 +1,14 @@
+{
+  "api_url": "http://localhost:8000",
+  "device_key": "rvk_COLLEZ_ICI_LA_CLE_CREEE_DANS_L_ONGLET_CAMERA",
+  "source": "rtsp://utilisateur:motdepasse@192.168.1.50:554/stream1",
+  "interval_seconds": 5,
+  "heartbeat_seconds": 60,
+  "model": "yolov8n.pt",
+  "confidence": 0.4,
+  "zones": [
+    {"name": "T1", "table_id": 1, "polygon": [[100, 200], [300, 200], [300, 400], [100, 400]]},
+    {"name": "T2", "table_id": 2, "polygon": [[350, 200], [550, 200], [550, 400], [350, 400]]},
+    {"name": "Entrée", "table_id": null, "polygon": [[0, 0], [640, 0], [640, 120], [0, 120]]}
+  ]
+}

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RestoVision AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Resto<span>Vision</span> AI</h1><p class="sub" id="who">Gestion intelligente de restaurant</p></div>
+    <div class="qty"><button id="lang" class="lang" aria-label="Langue">FR / ع</button><button id="logout" hidden>Se déconnecter</button></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="v"></main>
+</div>
+<div id="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
